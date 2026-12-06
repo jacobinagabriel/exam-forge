@@ -65,15 +65,34 @@ def duration_text(minutes: int | None, lab: dict) -> str | None:
     return lab["hours"].format(h=h) if m == 0 else lab["minutes"].format(h=h, m=m)
 
 
+# __underline__, but not a run of underscores used as a fill-in blank ("a _____ desvalidos")
+UNDERLINE = re.compile(r"(?<!_)__(?!_)(.+?)(?<!_)__(?!_)")
+
+
 def markup_html(text: str) -> str:
     """Escape for reportlab and turn **bold** / __underline__ into tags."""
     t = escape(text)
     t = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t)
-    return re.sub(r"__(.+?)__", r"<u>\1</u>", t)
+    return UNDERLINE.sub(r"<u>\1</u>", t)
+
+
+def blocks(text: str) -> list[str | list[list[str]]]:
+    """Split text on blank lines; a block made only of `| a | b |` lines becomes a table (list of rows)."""
+    out: list[str | list[list[str]]] = []
+    for block in text.split("\n\n"):
+        lines = [ln.strip() for ln in block.strip().splitlines()]
+        if not lines or not lines[0]:
+            continue
+        if all(ln.startswith("|") and ln.endswith("|") for ln in lines):
+            rows = [[c.strip() for c in ln[1:-1].split("|")] for ln in lines]
+            out.append([r for r in rows if not all(re.fullmatch(r":?-+:?", c) for c in r)])
+        else:
+            out.append(block.strip())
+    return out
 
 
 def markup_md(text: str) -> str:
-    return re.sub(r"__(.+?)__", r"<u>\1</u>", text)
+    return UNDERLINE.sub(r"<u>\1</u>", text)
 
 
 def origin(q: Question, lab: dict) -> str:

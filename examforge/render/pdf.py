@@ -84,6 +84,25 @@ def box(content, width: float, background: str = "#f4f2ec") -> Table:
     return t
 
 
+def text_flowables(text: str, style: ParagraphStyle, st: dict, width: float, prefix: str = "") -> list:
+    """Paragraphs and `| a | b |` tables of a text; `prefix` (the question number) opens the first paragraph."""
+    out = []
+    for b in common.blocks(text):
+        if isinstance(b, str):
+            out.append(Paragraph(prefix + common.markup_html(b), style))
+        else:
+            cols = max(len(r) for r in b)
+            rows = [[Paragraph(common.markup_html(c), st["cell"]) for c in r] + [""] * (cols - len(r)) for r in b]
+            t = Table(rows, colWidths=[min(width / cols, 4 * cm)] * cols, repeatRows=1, hAlign="CENTER")
+            t.setStyle(TableStyle([
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e6e3da")),
+                ("GRID", (0, 0), (-1, -1), 0.3, colors.HexColor("#999999")), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ]))
+            out += [t, Spacer(1, 5)]
+        prefix = ""
+    return out
+
+
 def answer_sheet(questions: list[Question], st: dict, width: float) -> Table:
     letters = max((len(q.choices) for q in questions), default=4)
     per_col = 25 if len(questions) > 25 else len(questions)
@@ -133,12 +152,11 @@ def render_pdf(path: Path, target: Target, bank: Bank, questions: list[Question]
             read = lab["read_one"].format(a=f"{a:02d}") if a == b else lab["read_many"].format(a=f"{a:02d}",
                                                                                               b=f"{b:02d}")
             inner = [Paragraph(common.markup_html(stim.title), st["stitle"])] if stim.title else []
-            inner += [Paragraph(common.markup_html(p), st["spar"]) for p in stim.body.split("\n\n") if p.strip()]
+            inner += text_flowables(stim.body, st["spar"], st, width - 20)
             if stim.attribution:
                 inner.append(Paragraph(common.markup_html(stim.attribution), st["sattr"]))
             story += [Paragraph(escape(read), st["read"]), Spacer(1, 4), box(inner, width, "#fafaf7"), Spacer(1, 6)]
-        block = [Paragraph(f'<font name="{st["_bold"]}">{i + 1:02d}.</font> {common.markup_html(q.stem)}',
-                           st["stem"])]
+        block = text_flowables(q.stem, st["stem"], st, width, f'<font name="{st["_bold"]}">{i + 1:02d}.</font> ')
         block += [Paragraph(f"<b>({k})</b> {common.markup_html(v)}", st["choice"]) for k, v in q.choices.items()]
         block.append(Spacer(1, 9))
         story.append(KeepTogether(block))
