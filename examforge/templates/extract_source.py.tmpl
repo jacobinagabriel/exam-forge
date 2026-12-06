@@ -1,0 +1,45 @@
+"""Extractor for source `$slug`.
+
+Run with:  examforge source run $slug
+(which executes `python -I extract_$slug.py <this folder>` and then validates questions.json)
+
+Edit the settings below until `examforge source check $slug` is clean. Keep every source-specific quirk here:
+regexes, page ranges, stimulus markers, answer-key fixes, manual overrides (each with a comment saying why).
+"""
+import sys
+from pathlib import Path
+
+from examforge.extract import answer_key, mcq, pdf_text, stimulus
+from examforge.extract.output import SourceOutput
+
+SRC = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent
+RAW = SRC / "raw"
+
+# 1. Text. pdf_to_text splits two-column pages; use pdf_text.plain_text for single-column files.
+text = pdf_text.pdf_to_text(RAW / "questions.pdf")
+
+# 2. Questions. Adjust question_re / choice_re / drop to this booklet's layout.
+raw = mcq.split_questions(
+    text,
+    # question_re=r"^(\d{2})\.\s+(.*)$",
+    # drop=[r"running header to ignore"],
+    # n_choices=4,
+)
+print(mcq.summary(raw))
+
+# 3. Answer key. Narrow it to the right role/version with start/end regexes.
+key = answer_key.parse_answer_key(pdf_text.plain_text(RAW / "answer_key.pdf"))
+print("key:", answer_key.key_string(key, len(raw)))
+
+out = SourceOutput("$slug")
+out.add_raw(raw, key)
+
+# 4. Shared texts and the questions that must be shown together, e.g.:
+# body = stimulus.reflow(stimulus.slice_between(next(q.pre for q in raw if q.number == 1), "Title", "(Author)"))
+# out.stimulus("T1", body, title="Title", attribution="Author")
+# out.group("G1", [1, 2, 3], stimulus="T1")
+
+# 5. Manual fixes, each with a reason, e.g.:
+# out.get(7)["answer"] = "C"  # key printed in the wrong version of the booklet
+
+out.write(SRC)

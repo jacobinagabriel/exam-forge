@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from examforge import paths
-from examforge.io import write_json
+from examforge.cli import run_extractor
 
 DEMO = Path(__file__).resolve().parent.parent / "examples" / "demo"
 
@@ -33,8 +33,8 @@ def demo_questions() -> dict:
 def demo(tmp_path):
     """A writable copy of examples/demo used as the data dir."""
     root = tmp_path / "data"
-    shutil.copytree(DEMO, root, ignore=shutil.ignore_patterns("questions.json", "selection.json"))
-    write_json(root / "sources" / "demo-quiz" / "questions.json", demo_questions())
+    shutil.copytree(DEMO, root, ignore=shutil.ignore_patterns("questions.json", "selection.json", "*.md"))
     paths.set_data_dir(root)
+    assert run_extractor("demo-quiz") == 0
     yield root
     paths.set_data_dir(None)
