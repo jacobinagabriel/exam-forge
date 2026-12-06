@@ -19,7 +19,7 @@ generic.
 ## Install
 
 ```bash
-git clone https://github.com/<you>/exam-forge && cd exam-forge
+git clone https://github.com/jacobinagabriel/exam-forge && cd exam-forge
 python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
 ```
 
