@@ -56,8 +56,11 @@ def cmd_source_new(a) -> int:
     validate(meta, "source", "source.yaml")
     (d / "raw").mkdir(parents=True, exist_ok=True)
     write_yaml(d / "source.yaml", meta)
-    tmpl = resources.files("examforge.templates").joinpath("extract_source.py.tmpl").read_text(encoding="utf-8")
-    (d / f"extract_{a.slug}.py").write_text(Template(tmpl).safe_substitute(slug=a.slug), encoding="utf-8")
+    if a.kind == "authored":  # written by hand, no extractor
+        write_json(d / "questions.json", {"source": a.slug, "stimuli": [], "groups": [], "questions": []})
+    else:
+        tmpl = resources.files("examforge.templates").joinpath("extract_source.py.tmpl").read_text(encoding="utf-8")
+        (d / f"extract_{a.slug}.py").write_text(Template(tmpl).safe_substitute(slug=a.slug), encoding="utf-8")
     print(f"created {d}" + (f" (registry {meta['registry_key']})" if meta["registry_key"] else ""))
     return 0
 
@@ -260,6 +263,33 @@ def cmd_build(a) -> int:
     return 0
 
 
+# ---------------------------------------------------------------- scouting
+
+def cmd_scout_plan(a) -> int:
+    from .scout import plan
+
+    t = load_target(a.target)
+    run, tasks = plan(t, load_bank(t), run=a.run, max_tasks=a.max_tasks)
+    for task in tasks:
+        print(f"{task['id']}  {task['strategy']:<24} {task['brief'][:90]}")
+    print(f"run {run}: {len(tasks)} tasks → {paths.target_dir(t.id) / 'scout' / run / 'tasks.json'}")
+    return 0
+
+
+def cmd_scout_merge(a) -> int:
+    from .scout import merge
+
+    t = load_target(a.target)
+    r = merge(t, a.run)
+    for line in r["invalid_reports"] + r["warnings"]:
+        print(f"warning: {line}", file=sys.stderr)
+    print(f"run {a.run}: {len(r['new'])} new ({len(r['candidates'])} open candidates), "
+          f"{len(r['rejected'])} newly rejected, {len(r['known'])} already known")
+    for e in r["candidates"]:
+        print(f"  {e['key']}  {e.get('title') or e['urls'][0]}")
+    return 1 if r["invalid_reports"] else 0
+
+
 # ---------------------------------------------------------------- parser
 
 def build_parser() -> argparse.ArgumentParser:
@@ -334,6 +364,18 @@ def build_parser() -> argparse.ArgumentParser:
     c = tags.add_parser("check", help="report unknown nodes and untagged questions")
     c.add_argument("target")
     c.set_defaults(func=cmd_tags_check)
+
+    sc = sub.add_parser("scout", help="plan and merge web searches for new sources").add_subparsers(dest="sub",
+                                                                                                    required=True)
+    c = sc.add_parser("plan", help="write scout/<run>/tasks.json for parallel source-scout agents")
+    c.add_argument("target")
+    c.add_argument("--run", help="run id (default: timestamp)")
+    c.add_argument("--max-tasks", type=int, default=12)
+    c.set_defaults(func=cmd_scout_plan)
+    c = sc.add_parser("merge", help="validate the run's reports and register their sources")
+    c.add_argument("target")
+    c.add_argument("run")
+    c.set_defaults(func=cmd_scout_merge)
 
     c = sub.add_parser("coverage", help="write coverage.md and gaps.json for a target")
     c.add_argument("target")
