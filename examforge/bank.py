@@ -104,6 +104,9 @@ def check_source_data(data: dict) -> list[str]:
             errors.append(f"{where}: answer {q['answer']!r} is not one of the choices")
         if q["status"] == "ok" and q["answer"] is None:
             errors.append(f"{where}: status ok needs an answer")
+        if q["status"] == "ok" and not q["stem"].strip() or q["status"] == "ok" and not all(
+                c.strip() for c in q["choices"].values()):
+            errors.append(f"{where}: status ok needs a stem and non-empty choices")
     return errors
 
 

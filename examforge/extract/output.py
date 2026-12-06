@@ -52,6 +52,10 @@ class SourceOutput:
                 status = "annulled" if ans is None else "ok"
             else:
                 ans, status = None, "unverified"
+            if not all(c.strip() for c in r.choices.values()) or len(r.choices) < 2:
+                note = "choices not extracted (image or table in the source?)"
+                self.question(r.number, r.stem, r.choices, ans, status="unverified", notes=note)
+                continue
             if ans is not None and ans not in r.choices:
                 status = "unverified"
                 note = f"answer key says {ans}, which is not among the extracted choices"
@@ -84,12 +88,13 @@ class SourceOutput:
         ids = {self.get(n)["id"] for n in numbers}
         self.questions = [q for q in self.questions if q["id"] not in ids]
 
-    def strip_trailing(self, pattern: str) -> None:
-        """Remove a regex from the end of every stem and choice (e.g. a section header glued to the last choice)."""
+    def strip_trailing(self, pattern: str, stems: bool = False) -> None:
+        """Remove a regex from the end of every choice (and stem), e.g. a section header glued to the last choice."""
         rx = re.compile(r"\s*(?:" + pattern + r")\s*$")
         for q in self.questions:
-            q["stem"] = rx.sub("", q["stem"])
-            q["choices"] = {k: rx.sub("", v) for k, v in q["choices"].items()}
+            if stems:
+                q["stem"] = rx.sub("", q["stem"])
+            q["choices"] = {k: rx.sub("", v).strip() for k, v in q["choices"].items()}
 
     def data(self) -> dict:
         def compact(d: dict) -> dict:

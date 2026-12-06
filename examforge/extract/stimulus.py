@@ -21,22 +21,23 @@ def slice_between(text: str, start: str | None = None, end: str | None = None, i
     return text[i:j]
 
 
-def reflow(text: str, remove: list[str] = (), paragraph_re: str | None = None) -> str:
+def reflow(text: str, remove: list[str] = (), paragraph_re: str | None = None, split_on_blank: bool = True) -> str:
     """Clean a stimulus copied from pdftotext output.
 
     remove: regexes deleted first (running headers, line numbers...).
-    Paragraphs are separated by blank lines; with ``paragraph_re`` a new paragraph also starts at each matching line
+    Paragraphs are separated by blank lines (unless ``split_on_blank`` is False, for layouts where blank lines are
+    just column or page breaks); with ``paragraph_re`` a new paragraph also starts at each matching line
     (e.g. r"^\\s{2,}" for indented first lines, or a list of known paragraph openings).
     Lines inside a paragraph are joined and end-of-line hyphenation undone.
     """
     for rx in remove:
         text = re.sub(rx, "", text, flags=re.M)
-    text = text.replace("­", "")
+    text = re.sub(r"\u00ad\s*", "", text)
     paragraphs: list[list[str]] = [[]]
     para = re.compile(paragraph_re, re.M) if paragraph_re else None
     for line in text.split("\n"):
         if not line.strip():
-            if paragraphs[-1]:
+            if split_on_blank and paragraphs[-1]:
                 paragraphs.append([])
             continue
         if para and para.search(line) and paragraphs[-1]:

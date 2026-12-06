@@ -134,9 +134,13 @@ def select(target: Target, bank: Bank, *, exam: str | None = None, seed: int = 0
                     c[nid] = c.get(nid, 0) + 1
         return c
 
+    shown: set[str] = set()
+
     def take(u: Unit) -> None:
         chosen.append(u)
         taken.add(u.key)
+        if u.stimulus:
+            shown.add(u.stimulus)
         for nid, k in contributions(u).items():
             counts[nid] += k
 
@@ -176,7 +180,9 @@ def select(target: Target, bank: Bank, *, exam: str | None = None, seed: int = 0
             o = overflow(u)
             if o is None:
                 continue
-            key = (o, board_rank(u), tiebreak[u.key])
+            # prefer texts already in the exam, so reading questions cluster on few texts
+            new_text = 1 if u.stimulus and u.stimulus not in shown else 0
+            key = (o, new_text, board_rank(u), tiebreak[u.key])
             if best_key is None or key < best_key:
                 best, best_key = u, key
         return best
@@ -224,10 +230,9 @@ def order_questions(chosen: list[Unit], target: Target, bank: Bank, pins: list[s
             by_stimulus.setdefault(u.stimulus, []).append(u.questions[0])
         else:
             blocks.append(list(u.questions))
-    for qs in by_stimulus.values():
-        blocks.append(sorted(qs, key=lambda q: (q.number or 0, q.local_id)))
-
     pin_pos = {p: i for i, p in enumerate(pins)}
+    for qs in by_stimulus.values():
+        blocks.append(sorted(qs, key=lambda q: (pin_pos.get(q.id, len(pin_pos)), q.number or 0, q.local_id)))
 
     def block_key(qs: list[Question]):
         if pin_pos:

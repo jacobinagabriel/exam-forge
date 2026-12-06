@@ -47,8 +47,8 @@ def pdf_to_text(pdf: Path, columns: str = "auto", threshold: float = 0.06) -> st
         if columns != "1":
             pos = find_gutter(lines, threshold=1.0 if columns == "2" else threshold)
         if pos:
-            out.append(f"<<<PAGE {p}L>>>\n" + "\n".join(line[:pos].strip() for line in lines))
-            out.append(f"<<<PAGE {p}R>>>\n" + "\n".join(line[pos:].strip() for line in lines))
+            out.append(f"\n<<<PAGE {p}L>>>\n" + "\n".join(line[:pos].strip() for line in lines))
+            out.append(f"\n<<<PAGE {p}R>>>\n" + "\n".join(line[pos:].strip() for line in lines))
         else:
-            out.append(f"<<<PAGE {p}>>>\n" + "\n".join(line.strip() for line in lines))
+            out.append(f"\n<<<PAGE {p}>>>\n" + "\n".join(line.strip() for line in lines))
     return "\n".join(out)

@@ -60,3 +60,18 @@ def test_output_statuses_and_groups(tmp_path):
     assert data["questions"][1]["group"] == "G1" and data["questions"][1]["stimulus"] == "T1"
     out.write(tmp_path)
     assert (tmp_path / "questions.json").exists()
+
+
+def test_empty_choices_become_unverified(tmp_path):
+    raw = mcq.split_questions("QUESTÃO 1\nVeja a figura.\n(A)\n(B)\n(C)\n(D)\n", n_choices=4)
+    out = SourceOutput("s")
+    out.add_raw(raw, {1: "A"})
+    assert out.get(1)["status"] == "unverified"
+    out.write(tmp_path)
+    out.get(1).update(status="ok", answer="A")
+    try:
+        out.write(tmp_path)
+    except Exception as e:
+        assert "non-empty choices" in str(e)
+    else:
+        raise AssertionError("ok question with empty choices was accepted")

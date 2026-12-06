@@ -32,7 +32,7 @@ class RawQuestion:
 def clean(lines: list[str] | str) -> str:
     """Join wrapped lines into one paragraph, undoing end-of-line hyphenation and soft hyphens."""
     text = lines if isinstance(lines, str) else "\n".join(lines)
-    text = text.replace("­", "").strip()
+    text = re.sub(r"\u00ad\s*", "", text).strip()
     text = re.sub(r"\n{2,}", "\n", text)
     text = re.sub(r"(\w)-\n(\w)", r"\1\2", text)
     text = re.sub(r"\s*\n\s*", " ", text)

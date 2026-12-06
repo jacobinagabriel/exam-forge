@@ -55,7 +55,7 @@
             "type": "object",
             "minProperties": 2,
             "propertyNames": {"pattern": "^[A-Z]$"},
-            "additionalProperties": {"type": "string", "minLength": 1}
+            "additionalProperties": {"type": "string", "description": "May be empty only when status is not ok (e.g. an image that was not extracted)"}
           },
           "answer": {"type": ["string", "null"], "pattern": "^[A-Z]$"},
           "status": {"enum": ["ok", "annulled", "unverified"]},
