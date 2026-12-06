@@ -42,17 +42,16 @@ def cmd_source_new(a) -> int:
         "year": a.year, "role": a.role, "language": a.language, "registry_key": None, "urls": a.url or [],
         "files": [], "notes": "",
     }
-    reg = Registry.load()
     if a.kind != "authored" and (a.url or all([a.board, a.organization, a.year, a.role])):
-        entry, created = reg.add(a.url or [], status="candidate", slug=a.slug, title=a.title, kind=a.kind,
-                                 board=a.board, organization=a.organization, year=a.year, role=a.role)
-        if not created and entry["status"] in ("discarded", "blocked"):
-            raise DataError(f"registry: {entry['key']} is {entry['status']}: {entry['reason']}")
-        if not created and entry.get("slug") and entry["slug"] != a.slug:
-            raise DataError(f"registry: {entry['key']} is already source {entry['slug']!r}")
-        entry["slug"] = a.slug
-        meta["registry_key"] = entry["key"]
-        reg.save()
+        with Registry.editing() as reg:
+            entry, created = reg.add(a.url or [], status="candidate", slug=a.slug, title=a.title, kind=a.kind,
+                                     board=a.board, organization=a.organization, year=a.year, role=a.role)
+            if not created and entry["status"] in ("discarded", "blocked"):
+                raise DataError(f"registry: {entry['key']} is {entry['status']}: {entry['reason']}")
+            if not created and entry.get("slug") and entry["slug"] != a.slug:
+                raise DataError(f"registry: {entry['key']} is already source {entry['slug']!r}")
+            entry["slug"] = a.slug
+            meta["registry_key"] = entry["key"]
     validate(meta, "source", "source.yaml")
     (d / "raw").mkdir(parents=True, exist_ok=True)
     write_yaml(d / "source.yaml", meta)
@@ -69,11 +68,10 @@ def _registry_update(slug: str, status: str, reason: str | None = None) -> None:
     meta = load_source_meta(slug)
     if not meta.get("registry_key"):
         return
-    reg = Registry.load()
-    entry = reg.get(meta["registry_key"])
-    if entry and entry["status"] != status:
-        reg.set_status(entry["key"], status, reason=reason, slug=slug)
-        reg.save()
+    with Registry.editing() as reg:
+        entry = reg.get(meta["registry_key"])
+        if entry and entry["status"] != status:
+            reg.set_status(entry["key"], status, reason=reason, slug=slug)
 
 
 def cmd_source_fetch(a) -> int:
@@ -165,27 +163,24 @@ def cmd_registry_check(a) -> int:
 
 
 def cmd_registry_add(a) -> int:
-    reg = Registry.load()
-    entry, created = reg.add(a.url, status=a.status, reason=a.reason, seen_by=a.by, nodes=a.node or [],
-                             title=a.title, kind=a.kind, board=a.board, organization=a.organization, year=a.year,
-                             role=a.role, access=a.access)
-    reg.save()
+    with Registry.editing() as reg:
+        entry, created = reg.add(a.url, status=a.status, reason=a.reason, seen_by=a.by, nodes=a.node or [],
+                                 title=a.title, kind=a.kind, board=a.board, organization=a.organization, year=a.year,
+                                 role=a.role, access=a.access)
     print(f"{'added' if created else 'already known'}: {entry['key']} [{entry['status']}]")
     return 0
 
 
 def cmd_registry_discard(a) -> int:
-    reg = Registry.load()
-    entry = reg.discard(a.key, a.reason, blocked=a.blocked, by=a.by)
-    reg.save()
+    with Registry.editing() as reg:
+        entry = reg.discard(a.key, a.reason, blocked=a.blocked, by=a.by)
     print(f"{entry['key']} → {entry['status']}: {entry['reason']}")
     return 0
 
 
 def cmd_registry_set_status(a) -> int:
-    reg = Registry.load()
-    entry = reg.set_status(a.key, a.status, reason=a.reason, slug=a.slug, by=a.by)
-    reg.save()
+    with Registry.editing() as reg:
+        entry = reg.set_status(a.key, a.status, reason=a.reason, slug=a.slug, by=a.by)
     print(f"{entry['key']} → {entry['status']}")
     return 0
 

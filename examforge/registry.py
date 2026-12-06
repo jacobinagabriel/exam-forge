@@ -6,8 +6,10 @@ normalized URL; lookups match any of an entry's URLs or its fingerprint, so mirr
 """
 from __future__ import annotations
 
+import fcntl
 import re
 import unicodedata
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
@@ -65,6 +67,18 @@ class Registry:
         data = read_json(path) if path.exists() else {"sources": []}
         validate(data, "registry", str(path))
         return cls(data, path)
+
+    @classmethod
+    @contextmanager
+    def editing(cls, path: Path | None = None):
+        """Load, yield and save the registry under an exclusive lock, so parallel agents don't lose updates."""
+        path = path or paths.registry_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path.with_suffix(".lock"), "w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            reg = cls.load(path)
+            yield reg
+            reg.save()
 
     def save(self) -> None:
         validate(self.data, "registry", str(self.path))

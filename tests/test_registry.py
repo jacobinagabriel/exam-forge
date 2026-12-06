@@ -38,3 +38,16 @@ def test_discard_requires_reason_and_is_never_revived(demo):
     assert not created and again["status"] == "discarded" and again["reason"] == "image-only PDF"
     with pytest.raises(DataError):
         reg.add(["https://y.org/z.pdf"], status="blocked")
+
+
+def _add_one(path, i):
+    with Registry.editing(path) as reg:
+        reg.add([f"https://example.org/exam-{i}.pdf"], status="candidate")
+
+
+def test_parallel_edits_keep_every_entry(tmp_path):
+    from concurrent.futures import ProcessPoolExecutor
+    path = tmp_path / "registry.json"
+    with ProcessPoolExecutor(4) as pool:
+        list(pool.map(_add_one, [path] * 12, range(12)))
+    assert len(Registry.load(path).entries) == 12

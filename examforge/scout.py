@@ -73,33 +73,32 @@ def merge(target: Target, run: str) -> dict:
     d = scout_dir(target.id, run)
     if not d.exists():
         raise DataError(f"no scout run {run!r} for {target.id}")
-    reg = Registry.load()
-    result = {"run": run, "new": [], "known": [], "rejected": [], "invalid_reports": [], "warnings": []}
-    for path in sorted(d.glob("report-*.json")):
-        try:
-            report = read_json(path)
-            validate(report, "scout_report", str(path))
-        except (DataError, ValueError) as e:
-            result["invalid_reports"].append(f"{path.name}: {e}")
-            continue
-        by = f"{run}/{report['task']}"
-        for c in report["candidates"]:
-            bad = [n for n in c.get("nodes", []) if n not in target.nodes]
-            if bad:
-                result["warnings"].append(f"{path.name}: unknown nodes {bad}")
-            entry, created = reg.add(
-                c["urls"], status="candidate", seen_by=by, nodes=[n for n in c.get("nodes", []) if n in target.nodes],
-                title=c.get("title"), kind=c.get("kind"), board=c.get("board"), organization=c.get("organization"),
-                year=c.get("year"), role=c.get("role"), access=c.get("access"), has_answer_key=c.get("has_answer_key"))
-            (result["new"] if created else result["known"]).append(entry["key"])
-            if created and c.get("access") in ("login", "captcha", "paywall"):
-                reg.set_status(entry["key"], "blocked", reason=f"access: {c['access']}", by=by)
-        for r in report["rejected"]:
-            entry, created = reg.add(
-                r["urls"], status=r.get("status", "discarded"), reason=r["reason"], seen_by=by, title=r.get("title"),
-                board=r.get("board"), organization=r.get("organization"), year=r.get("year"), role=r.get("role"))
-            (result["rejected"] if created else result["known"]).append(entry["key"])
-    reg.save()
+    with Registry.editing() as reg:
+        result = {"run": run, "new": [], "known": [], "rejected": [], "invalid_reports": [], "warnings": []}
+        for path in sorted(d.glob("report-*.json")):
+            try:
+                report = read_json(path)
+                validate(report, "scout_report", str(path))
+            except (DataError, ValueError) as e:
+                result["invalid_reports"].append(f"{path.name}: {e}")
+                continue
+            by = f"{run}/{report['task']}"
+            for c in report["candidates"]:
+                bad = [n for n in c.get("nodes", []) if n not in target.nodes]
+                if bad:
+                    result["warnings"].append(f"{path.name}: unknown nodes {bad}")
+                entry, created = reg.add(
+                    c["urls"], status="candidate", seen_by=by, nodes=[n for n in c.get("nodes", []) if n in target.nodes],
+                    title=c.get("title"), kind=c.get("kind"), board=c.get("board"), organization=c.get("organization"),
+                    year=c.get("year"), role=c.get("role"), access=c.get("access"), has_answer_key=c.get("has_answer_key"))
+                (result["new"] if created else result["known"]).append(entry["key"])
+                if created and c.get("access") in ("login", "captcha", "paywall"):
+                    reg.set_status(entry["key"], "blocked", reason=f"access: {c['access']}", by=by)
+            for r in report["rejected"]:
+                entry, created = reg.add(
+                    r["urls"], status=r.get("status", "discarded"), reason=r["reason"], seen_by=by, title=r.get("title"),
+                    board=r.get("board"), organization=r.get("organization"), year=r.get("year"), role=r.get("role"))
+                (result["rejected"] if created else result["known"]).append(entry["key"])
     for k in ("new", "known", "rejected"):
         result[k] = sorted(set(result[k]))
     result["candidates"] = [reg.get(k) for k in result["new"] if reg.get(k)["status"] == "candidate"]
