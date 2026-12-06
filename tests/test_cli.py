@@ -28,3 +28,16 @@ def test_run_check_and_tags(demo):
     assert main(["source", "check", "demo-quiz"]) == 0
     assert main(["tags", "check", "demo"]) == 0
     assert main(["target", "check", "demo"]) == 0
+
+
+def test_coverage_and_build(demo):
+    assert main(["coverage", "demo"]) == 0
+    gaps = json.loads((paths.target_dir("demo") / "gaps.json").read_text())["gaps"]
+    assert "lang.reading" in [g["node"] for g in gaps]
+    assert main(["build", "demo", "--exam", "smoke"]) == 0
+    d = paths.exam_dir("demo", "smoke")
+    sel = json.loads((d / "selection.json").read_text())
+    assert len(sel["items"]) == 7 and sel["seed"] == 7
+    assert (d / "exam.pdf").read_bytes().startswith(b"%PDF")
+    assert "The Lighthouse" in (d / "exam.md").read_text()
+    assert main(["build", "demo", "--exam", "strict", "--strict"]) == 1

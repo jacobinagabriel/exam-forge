@@ -10,7 +10,7 @@ from string import Template
 
 from . import paths
 from .bank import check_source_data, load_bank, load_source_meta, load_tags, source_slugs
-from .io import DataError, read_json, validate, write_yaml
+from .io import DataError, read_json, validate, write_json, write_yaml
 from .registry import STATUSES, Registry
 from .target import load_target
 
@@ -218,6 +218,48 @@ def cmd_tags_check(a) -> int:
     return 1 if problems else 0
 
 
+# ---------------------------------------------------------------- coverage and build
+
+def cmd_coverage(a) -> int:
+    from .coverage import write_coverage
+
+    t = load_target(a.target)
+    text, gaps = write_coverage(t, load_bank(t))
+    print(text if a.verbose else f"{len(gaps)} gaps → {paths.target_dir(t.id) / 'coverage.md'}, gaps.json")
+    return 0
+
+
+def cmd_build(a) -> int:
+    from .render.md import render_md
+    from .render.pdf import render_pdf
+    from .select import load_exam_spec, select
+
+    t = load_target(a.target)
+    spec = load_exam_spec(t.id, a.exam)
+    seed = a.seed if a.seed is not None else spec.get("seed", 0)
+    pins = (spec.get("pins") or []) + (a.pin or [])
+    bank = load_bank(t)
+    sel = select(t, bank, exam=a.exam, seed=seed, pins=pins,
+                 allow_repeats=a.allow_repeats or spec.get("allow_repeats", False), order=spec.get("order", "tree"))
+    for w in sel.warnings:
+        print(f"warning: {w}", file=sys.stderr)
+    for nid, (quota, got) in sel.unmet.items():
+        print(f"unmet: {nid} {got}/{quota}", file=sys.stderr)
+    if sel.unmet and a.strict:
+        return 1
+    d = paths.exam_dir(t.id, a.exam)
+    d.mkdir(parents=True, exist_ok=True)
+    write_json(d / "selection.json", sel.to_json(t))
+    written = [d / "selection.json"]
+    formats = a.format.split(",")
+    if "pdf" in formats:
+        written.append(render_pdf(d / "exam.pdf", t, bank, sel.questions, spec))
+    if "md" in formats:
+        written += render_md(d, t, bank, sel.questions, spec)
+    print(f"{len(sel.questions)}/{t.total} questions → " + ", ".join(str(p) for p in written))
+    return 0
+
+
 # ---------------------------------------------------------------- parser
 
 def build_parser() -> argparse.ArgumentParser:
@@ -292,6 +334,21 @@ def build_parser() -> argparse.ArgumentParser:
     c = tags.add_parser("check", help="report unknown nodes and untagged questions")
     c.add_argument("target")
     c.set_defaults(func=cmd_tags_check)
+
+    c = sub.add_parser("coverage", help="write coverage.md and gaps.json for a target")
+    c.add_argument("target")
+    c.add_argument("-v", "--verbose", action="store_true", help="print the table")
+    c.set_defaults(func=cmd_coverage)
+
+    c = sub.add_parser("build", help="select questions and render an exam")
+    c.add_argument("target")
+    c.add_argument("--exam", default="default", help="exam name; settings come from exams/<name>/exam.yaml")
+    c.add_argument("--seed", type=int)
+    c.add_argument("--pin", action="append", help="question id to include (repeatable)")
+    c.add_argument("--format", default="pdf,md")
+    c.add_argument("--allow-repeats", action="store_true", help="reuse questions from the target's other exams")
+    c.add_argument("--strict", action="store_true", help="fail when a quota can't be met")
+    c.set_defaults(func=cmd_build)
     return p
 
 
