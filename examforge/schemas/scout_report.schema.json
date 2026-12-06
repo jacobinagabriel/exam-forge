@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scout_report.schema.json",
+  "title": "Report returned by one source-scout agent for one task",
+  "type": "object",
+  "required": ["task", "candidates", "rejected"],
+  "properties": {
+    "task": {"type": "string"},
+    "candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["urls", "kind", "access"],
+        "properties": {
+          "urls": {"type": "array", "minItems": 1, "items": {"type": "string"}, "description": "Page URL first, then direct file URLs (questions, answer key)"},
+          "title": {"type": ["string", "null"]},
+          "kind": {"enum": ["past_exam", "question_bank"]},
+          "board": {"type": ["string", "null"]},
+          "organization": {"type": ["string", "null"]},
+          "year": {"type": ["integer", "null"]},
+          "role": {"type": ["string", "null"]},
+          "access": {"enum": ["open", "login", "captcha", "paywall", "unknown"]},
+          "has_answer_key": {"type": ["boolean", "null"]},
+          "nodes": {"type": "array", "items": {"type": "string"}},
+          "notes": {"type": "string"}
+        }
+      }
+    },
+    "rejected": {
+      "type": "array",
+      "description": "Sources the scout looked at and dismissed; they get registered as discarded/blocked.",
+      "items": {
+        "type": "object",
+        "required": ["urls", "reason"],
+        "properties": {
+          "urls": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+          "title": {"type": ["string", "null"]},
+          "board": {"type": ["string", "null"]},
+          "organization": {"type": ["string", "null"]},
+          "year": {"type": ["integer", "null"]},
+          "role": {"type": ["string", "null"]},
+          "status": {"enum": ["discarded", "blocked"], "default": "discarded"},
+          "reason": {"type": "string", "minLength": 3}
+        }
+      }
+    },
+    "already_known": {"type": "array", "items": {"type": "string"}, "description": "Registry keys/URLs the scout found but skipped"},
+    "notes": {"type": "string"}
+  }
+}

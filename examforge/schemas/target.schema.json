@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "target.schema.json",
+  "title": "Exam target",
+  "description": "What a target exam asks: a content tree and how many questions come from each part of it.",
+  "type": "object",
+  "required": ["id", "title", "sections", "content"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+    "title": {"type": "string"},
+    "description": {"type": "string"},
+    "language": {"type": "string", "description": "BCP 47 tag of the exam language, e.g. pt-BR"},
+    "exam": {
+      "type": "object",
+      "description": "Free-form facts about the real exam (date, duration...). Rendered in the booklet header.",
+      "properties": {
+        "date": {"type": ["string", "null"]},
+        "duration_min": {"type": ["integer", "null"], "minimum": 1},
+        "notes": {"type": "string"}
+      }
+    },
+    "sections": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["title", "parts"],
+        "additionalProperties": false,
+        "properties": {
+          "title": {"type": "string"},
+          "parts": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["node", "count"],
+              "additionalProperties": false,
+              "properties": {
+                "node": {"type": "string"},
+                "count": {"type": "integer", "minimum": 1}
+              }
+            }
+          }
+        }
+      }
+    },
+    "content": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/node"}},
+    "search": {
+      "type": "object",
+      "description": "Hints for the source scouts.",
+      "properties": {
+        "role_aliases": {"type": "array", "items": {"type": "string"}},
+        "boards": {"type": "array", "items": {"type": "string"}, "description": "Exam boards to prefer, most relevant first"},
+        "organizations": {"type": "array", "items": {"type": "string"}},
+        "region": {"type": "string"},
+        "language": {"type": "string"},
+        "notes": {"type": "string"}
+      }
+    }
+  },
+  "$defs": {
+    "node": {
+      "type": "object",
+      "required": ["id", "title"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]*$"},
+        "title": {"type": "string"},
+        "description": {"type": "string", "description": "Syllabus text this node comes from"},
+        "keywords": {"type": "array", "items": {"type": "string"}},
+        "references": {"type": "array", "items": {"type": "string"}, "description": "Bibliography or legislation behind this node"},
+        "weight": {"type": "number", "exclusiveMinimum": 0, "description": "Relative share of the parent's quota (default 1)"},
+        "count": {"type": "integer", "minimum": 0, "description": "Fixed number of questions taken from the parent's quota"},
+        "children": {"type": "array", "items": {"$ref": "#/$defs/node"}}
+      }
+    }
+  }
+}

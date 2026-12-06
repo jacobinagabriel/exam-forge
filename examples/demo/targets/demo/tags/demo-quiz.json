@@ -1,0 +1,12 @@
+{
+ "Q01": {"nodes": ["lang.reading"]},
+ "Q02": {"nodes": ["lang.reading"]},
+ "Q03": {"nodes": ["lang.grammar.punctuation"]},
+ "Q04": {"nodes": ["lang.grammar.punctuation"]},
+ "Q05": {"nodes": ["lang.grammar.agreement"]},
+ "Q06": {"nodes": ["math.arithmetic"]},
+ "Q07": {"nodes": ["math.arithmetic"]},
+ "Q08": {"nodes": ["math.geometry"]},
+ "Q09": {"nodes": ["math.arithmetic"]},
+ "Q10": {"nodes": ["math.geometry"], "exclude": true, "note": "Kept out to exercise exclusion"}
+}

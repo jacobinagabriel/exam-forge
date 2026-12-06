@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "examforge"
+version = "0.1.0"
+description = "Build practice exams from a JSON question bank, driven by a target content tree and distribution."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = ["pyyaml>=6", "jsonschema>=4", "reportlab>=4"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+examforge = "examforge.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["examforge*"]
+
+[tool.setuptools.package-data]
+examforge = ["schemas/*.json", "templates/*.tmpl"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

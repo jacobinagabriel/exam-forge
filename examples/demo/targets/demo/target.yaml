@@ -1,0 +1,32 @@
+# Synthetic target used by the tests and the README quick start.
+id: demo
+title: Demo General Knowledge Test
+language: en
+exam: {date: 2030-01-01, duration_min: 30}
+sections:
+  - title: Basic Knowledge
+    parts:
+      - {node: lang, count: 4}
+      - {node: math, count: 3}
+content:
+  - id: lang
+    title: English
+    children:
+      - id: lang.reading
+        title: Reading comprehension
+        weight: 2
+        keywords: [main idea, inference]
+      - id: lang.grammar
+        title: Grammar
+        children:
+          - {id: lang.grammar.punctuation, title: Punctuation, keywords: [comma, apostrophe]}
+          - {id: lang.grammar.agreement, title: Subject-verb agreement, keywords: [agreement]}
+  - id: math
+    title: Mathematics
+    children:
+      - {id: math.arithmetic, title: Arithmetic, count: 2, keywords: [percentage, fractions]}
+      - {id: math.geometry, title: Geometry, keywords: [area, perimeter]}
+search:
+  role_aliases: [general knowledge test]
+  boards: [Demo Board]
+  language: en

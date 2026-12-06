@@ -1,0 +1,12 @@
+slug: demo-quiz
+kind: past_exam
+title: Demo Board 2029 practice quiz (synthetic)
+board: Demo Board
+organization: Demo Town
+year: 2029
+role: Clerk
+language: en
+urls: []
+files:
+  - {path: raw/quiz.txt, role: questions}
+notes: Synthetic questions written for the exam-forge test suite.

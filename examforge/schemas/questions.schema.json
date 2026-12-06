@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "questions.schema.json",
+  "title": "Questions extracted from one source",
+  "description": "Output of data/sources/<slug>/extract_<slug>.py. Global question id is '<source>:<id>'.",
+  "type": "object",
+  "required": ["source", "questions"],
+  "additionalProperties": false,
+  "properties": {
+    "source": {"type": "string"},
+    "stimuli": {
+      "type": "array",
+      "description": "Shared material (texts, tables) that one or more questions refer to.",
+      "items": {
+        "type": "object",
+        "required": ["id", "body"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string"},
+          "title": {"type": ["string", "null"]},
+          "body": {"type": "string", "description": "Paragraphs separated by blank lines; **bold** and __underline__ allowed"},
+          "attribution": {"type": ["string", "null"]}
+        }
+      }
+    },
+    "groups": {
+      "type": "array",
+      "description": "Correlated questions that may only be shown together.",
+      "items": {
+        "type": "object",
+        "required": ["id", "questions"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string"},
+          "questions": {"type": "array", "minItems": 2, "items": {"type": "string"}, "uniqueItems": true},
+          "stimulus": {"type": ["string", "null"]},
+          "atomic": {"type": "boolean", "default": true, "description": "true: select all questions or none"},
+          "keep_order": {"type": "boolean", "default": true},
+          "note": {"type": "string"}
+        }
+      }
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "stem", "choices", "answer", "status"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+$"},
+          "number": {"type": ["integer", "null"], "description": "Number in the original source"},
+          "type": {"enum": ["single_choice"]},
+          "stem": {"type": "string", "minLength": 1},
+          "choices": {
+            "type": "object",
+            "minProperties": 2,
+            "propertyNames": {"pattern": "^[A-Z]$"},
+            "additionalProperties": {"type": "string", "minLength": 1}
+          },
+          "answer": {"type": ["string", "null"], "pattern": "^[A-Z]$"},
+          "status": {"enum": ["ok", "annulled", "unverified"]},
+          "stimulus": {"type": ["string", "null"]},
+          "group": {"type": ["string", "null"]},
+          "explanation": {"type": ["string", "null"]},
+          "assets": {"type": "array", "items": {"type": "string"}},
+          "notes": {"type": "string"}
+        }
+      }
+    }
+  }
+}

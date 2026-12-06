@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "registry.schema.json",
+  "title": "Source registry",
+  "description": "Every source ever proposed, never deleted. Discarded and blocked entries stop scouts from proposing them again.",
+  "type": "object",
+  "required": ["sources"],
+  "properties": {
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key", "status", "urls", "first_seen"],
+        "properties": {
+          "key": {"type": "string"},
+          "status": {"enum": ["candidate", "fetched", "extracted", "discarded", "blocked"]},
+          "reason": {"type": ["string", "null"]},
+          "urls": {"type": "array", "items": {"type": "string"}},
+          "fingerprint": {"type": ["string", "null"]},
+          "slug": {"type": ["string", "null"], "description": "data/sources/<slug> once fetched"},
+          "title": {"type": ["string", "null"]},
+          "kind": {"type": ["string", "null"]},
+          "board": {"type": ["string", "null"]},
+          "organization": {"type": ["string", "null"]},
+          "year": {"type": ["integer", "null"]},
+          "role": {"type": ["string", "null"]},
+          "access": {"type": ["string", "null"]},
+          "has_answer_key": {"type": ["boolean", "null"]},
+          "nodes": {"type": "array", "items": {"type": "string"}},
+          "first_seen": {"type": "string"},
+          "updated_at": {"type": "string"},
+          "seen_by": {"type": "array", "items": {"type": "string"}},
+          "history": {"type": "array", "items": {"type": "object"}}
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tags.schema.json",
+  "title": "Classification of one source's questions against one target",
+  "description": "data/targets/<target>/tags/<source>.json. The first node is the primary one (counts toward quotas).",
+  "type": "object",
+  "propertyNames": {"pattern": "^[A-Za-z0-9_.-]+$"},
+  "additionalProperties": {
+    "type": "object",
+    "required": ["nodes"],
+    "additionalProperties": false,
+    "properties": {
+      "nodes": {"type": "array", "items": {"type": "string"}},
+      "exclude": {"type": "boolean", "default": false},
+      "note": {"type": "string"}
+    }
+  }
+}
